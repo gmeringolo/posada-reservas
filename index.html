@@ -56,7 +56,12 @@
     <div class="tl-wrap">
       <div class="tl-scroll" id="scroller"><div class="tl" id="tl"></div></div>
     </div>
-    <p class="hint">Tocá un día libre para cargar una reserva en esa casa, o una barra para ver el detalle. Colores: rojo, sin pagos; amarillo, seña paga; verde, pago total; gris, fechas bloqueadas.</p>
+    <p class="hint">Tocá un día libre para cargar una reserva en esa casa, o una barra para ver el detalle. Colores: rojo, sin pagos; amarillo, seña paga; verde, pago total; gris, fechas bloqueadas; violeta con rayas, pedida desde la web y pendiente de aprobación.</p>
+
+    <section id="pendingBox" class="pending-box" hidden>
+      <h2 id="pendingTitle">Pendientes de aprobación</h2>
+      <div class="list" id="pendingList"></div>
+    </section>
 
     <h2 id="listTitle">Reservas del mes</h2>
     <div class="list" id="list"></div>

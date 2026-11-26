@@ -8,6 +8,7 @@
   --roja:#C8402F; --azul:#2F5FB3; --verde:#3A8A55; --mostaza:#D4A11F; --mostaza-ink:#2A2108;
   --pay-unpaid:#B3261E; --pay-deposit:#F0C64E; --pay-deposit-ink:#564200; --pay-paid:#2E7D45;
   --blocked:#6F7773;
+  --pending:#6B4FA0;
   --f-display:"Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
   --f-body:"Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", sans-serif;
   --cell:44px; --label:100px; --row:54px;
@@ -19,6 +20,7 @@
   --roja:#D9594A; --azul:#5684D6; --verde:#4FA56C; --mostaza:#E0B23A; --mostaza-ink:#241C06;
   --pay-unpaid:#B3261E; --pay-deposit:#F0C64E; --pay-deposit-ink:#564200; --pay-paid:#2E7D45;
   --blocked:#5E6662;
+  --pending:#9A7FD1;
   color-scheme:dark }}
 
 *{box-sizing:border-box}
@@ -74,6 +76,13 @@ header.top{position:sticky;top:0;z-index:5;background:var(--bg);
 .pay-deposit{background:var(--pay-deposit);color:var(--pay-deposit-ink)!important}
 .pay-paid{background:var(--pay-paid);color:#fff!important}
 .blocked{background:var(--blocked);color:#fff!important}
+/* Pedida desde la web y pendiente de aprobación: violeta con rayas */
+.pending{background:repeating-linear-gradient(135deg, var(--pending) 0 8px, color-mix(in srgb, var(--pending) 78%, #fff) 8px 16px);color:#fff!important}
+.bar.pending{outline:2px dashed color-mix(in srgb, var(--pending) 60%, #fff);outline-offset:-2px}
+.pending-box h2{color:var(--pending)}
+.stay-tag.pending-tag{background:color-mix(in srgb, var(--pending) 16%, transparent);color:var(--pending)}
+.item .item-payment.pending-text{color:var(--pending)!important}
+.pending-note{font-size:13.5px;color:var(--muted);margin:0 0 12px}
 .c-roja{background:var(--roja)} .c-azul{background:var(--azul)} .c-verde{background:var(--verde)}
 .c-mostaza{background:var(--mostaza);color:var(--mostaza-ink)!important}
 .hint{font-size:12.5px;color:var(--muted);margin:8px 2px 0}

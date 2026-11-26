@@ -55,6 +55,11 @@ alter table public.reservas add column if not exists mascotas integer not null d
 alter table public.reservas drop constraint if exists reservas_mascotas_no_negativas;
 alter table public.reservas add constraint reservas_mascotas_no_negativas check (mascotas >= 0);
 alter table public.reservas add column if not exists bloqueada boolean not null default false;
+-- Estado: 'confirmada' (las cargadas acá) o 'pendiente' (pedidas desde la web, falta aprobarlas).
+-- La función que crea las pendientes y el aviso por Telegram están en el repo de la web: supabase/prereservas.sql
+alter table public.reservas add column if not exists estado text not null default 'confirmada';
+alter table public.reservas drop constraint if exists reservas_estado_valido;
+alter table public.reservas add constraint reservas_estado_valido check (estado in ('confirmada', 'pendiente'));
 alter table public.reservas drop constraint if exists reservas_senia_dentro_del_total;
 alter table public.reservas add constraint reservas_senia_dentro_del_total
   check (senia is null or (senia >= 0 and (total is null or senia <= total)));

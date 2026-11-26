@@ -45,6 +45,8 @@
   const fmtLargo = s => utc(s).toLocaleDateString("es-UY", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
   const money = (v, mon) => (mon === "UYU" ? "$U " : "US$ ") + new Intl.NumberFormat("es-UY", { maximumFractionDigits: 2 }).format(Number(v) || 0);
   const importe = (v, mon) => v == null ? "Sin registrar" : money(v, mon);
+  // Fecha y hora en que se pidió una reserva desde la web: "26 nov, 14:05"
+  const fmtPedido = ts => new Date(ts).toLocaleString("es-UY", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).replace(".", "");
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const separarTelefono = telefono => {
     const digitos = String(telefono || "").replace(/\D/g, "");
@@ -98,7 +100,7 @@
       nochesPorCasa: Object.fromEntries(CASAS.map(c => [c.id, 0]))
     };
     for (const reserva of lista) {
-      if (reserva.bloqueada) continue;
+      if (reserva.bloqueada || reserva.pendiente) continue;
       const nochesTotales = noches(reserva);
       if (nochesTotales <= 0) continue;
       const nochesEnPeriodo = Math.max(0, Math.min(dn(reserva.fin), hasta) - Math.max(dn(reserva.inicio), desde));
@@ -125,6 +127,9 @@
     ninos: Number(r.ninos ?? 0),
     mascotas: Number(r.mascotas ?? 0),
     bloqueada: !!r.bloqueada,
+    // Pedida desde la web y todavía sin aprobar (ver supabase/prereservas.sql en el repo de la web)
+    pendiente: r.estado === "pendiente",
+    creada: r.creada || null,
     comentarios: r.comentarios || ""
   });
   const toRow = d => ({
@@ -215,7 +220,23 @@
   /* ---------- render del calendario ---------- */
   function render() {
     renderTimeline();
+    renderPendientes();
     actualizarVisibles(true);
+  }
+
+  // Pre-reservas pedidas desde la web que esperan aprobación (de cualquier mes)
+  function renderPendientes() {
+    const lista = reservas.filter(r => r.pendiente).sort((x, z) => x.inicio.localeCompare(z.inicio));
+    $("#pendingBox").hidden = !lista.length;
+    $("#pendingTitle").textContent = lista.length === 1 ? "1 reserva pendiente de aprobación" : `${lista.length} reservas pendientes de aprobación`;
+    $("#pendingList").innerHTML = lista.map(r => `
+      <button class="item" data-id="${esc(r.id)}">
+        <span class="stripe pending"></span>
+        <span style="min-width:0"><div class="who"><span class="nm">${esc(huespedDe(r))}</span><span class="stay-tag pending-tag">Desde la web</span></div>
+          <div class="when num">${esc(casaById[r.casa]?.nombre || "")} · ${fmtCorto(r.inicio)} → ${fmtCorto(r.fin)} · ${r.adultos} ${r.adultos === 1 ? "adulto" : "adultos"} · ${r.ninos} ${r.ninos === 1 ? "niño" : "niños"}${r.mascotas ? ` · ${r.mascotas} ${r.mascotas === 1 ? "mascota" : "mascotas"}` : ""}</div>
+          <div class="item-payment pending-text">Tocá para confirmar o rechazar</div></span>
+        <span class="amt num">${importe(r.total, r.moneda)}<small>${noches(r)} ${noches(r) === 1 ? "noche" : "noches"}</small></span>
+      </button>`).join("");
   }
 
   function renderTimeline() {
@@ -252,9 +273,13 @@
           html += `<button class="bar blocked${corte}" data-id="${esc(r.id)}" style="left:${left}px;width:${right - left}px" title="${esc(`Fechas bloqueadas${r.comentarios ? ` · ${r.comentarios}` : ""}`)}">${esc(textoBloqueo(r))}</button>`;
           continue;
         }
+        const huesped = [r.nombre, r.apellido].filter(Boolean).join(" ");
+        if (r.pendiente) {
+          html += `<button class="bar pending${corte}" data-id="${esc(r.id)}" style="left:${left}px;width:${right - left}px" title="${esc(`${huesped} · Pendiente de aprobación (pedido desde la web)`)}">${esc(r.nombre)}</button>`;
+          continue;
+        }
         const estado = estadoPago(r);
         const cls = `bar ${estado.clase}${corte}`;
-        const huesped = [r.nombre, r.apellido].filter(Boolean).join(" ");
         const saldo = saldoPendiente(r);
         html += `<button class="${cls}" data-id="${esc(r.id)}" style="left:${left}px;width:${right - left}px" title="${esc(`${huesped} · ${estado.etiqueta} · ${saldo == null ? "saldo sin calcular" : `falta ${money(saldo, r.moneda)}`}`)}">${esc(r.nombre)}${r.apellido ? ` ${esc(r.apellido.charAt(0))}.` : ""}</button>`;
       }
@@ -274,7 +299,7 @@
     // Resumen: noches ocupadas por casa en los meses visibles
     $("#summary").innerHTML = CASAS.map(c => {
       let n = 0;
-      for (const r of reservas.filter(r => r.casa === c.id && !r.bloqueada)) {
+      for (const r of reservas.filter(r => r.casa === c.id && !r.bloqueada && !r.pendiente)) {
         const a = Math.max(dn(r.inicio), mStart), b = Math.min(dn(r.fin), mEnd + 1);
         if (b > a) n += b - a;
       }
@@ -285,7 +310,8 @@
     // (las que ya se retiraron no aparecen; las que salen hoy sí, hasta mañana)
     const hoy = dn(todayISO);
     // Las fechas bloqueadas no se listan: solo se ven en gris en el calendario
-    const delMes = reservas.filter(r => !r.bloqueada && dn(r.inicio) <= mEnd && dn(r.fin) > mStart && dn(r.fin) >= hoy)
+    // Las pendientes de aprobación tienen su propia sección arriba
+    const delMes = reservas.filter(r => !r.bloqueada && !r.pendiente && dn(r.inicio) <= mEnd && dn(r.fin) > mStart && dn(r.fin) >= hoy)
       .sort((x, z) => x.inicio.localeCompare(z.inicio));
     $("#listTitle").textContent = `Reservas de ${etiquetaMeses(p, q, false)}`;
     $("#list").innerHTML = delMes.length ? delMes.map(r => `
@@ -588,7 +614,7 @@
         <button type="button" class="btn primary" id="editBtn">Editar</button>
       </div>`);
     else openSheet(`
-      <h3 id="sheetTitle">${esc([r.nombre, r.apellido].filter(Boolean).join(" "))} ${closeBtn}</h3>
+      <h3 id="sheetTitle">${esc([r.nombre, r.apellido].filter(Boolean).join(" "))}${r.pendiente ? ` <span class="payment-badge pending">Pendiente</span>` : ""} ${closeBtn}</h3>
       <div class="detail">
         <div class="drow"><span>Casa</span><span class="tag"><span class="swatch c-${r.casa}"></span>${esc(casaById[r.casa]?.nombre || "")}</span></div>
         <div class="drow"><span>Entrada</span><span class="num">${fmtLargo(r.inicio)}</span></div>
@@ -602,7 +628,9 @@
         <div class="drow"><span>Total</span><span class="num">${importe(r.total, r.moneda)}</span></div>
         <div class="drow"><span>Seña paga</span><span class="num">${importe(r.senia, r.moneda)}</span></div>
         <div class="drow"><span>Falta pagar</span><span class="num">${saldoPendiente(r) == null ? "Sin calcular" : money(saldoPendiente(r), r.moneda)}</span></div>
-        <div class="drow"><span>Estado de pago</span><span class="payment-badge ${estado.clase}">${estado.etiqueta}</span></div>
+        ${r.pendiente
+          ? `<div class="drow"><span>Estado</span><span class="payment-badge pending">Pendiente de aprobación</span></div>${r.creada ? `<div class="drow"><span>Pedida desde la web</span><span class="num">${fmtPedido(r.creada)}</span></div>` : ""}`
+          : `<div class="drow"><span>Estado de pago</span><span class="payment-badge ${estado.clase}">${estado.etiqueta}</span></div>`}
         <div class="drow"><span>Teléfono</span><span class="num">${esc(telefono)}</span></div>
       </div>
       <div class="links">
@@ -610,17 +638,26 @@
         ${wa ? `<a href="${wa}" target="_blank" rel="noopener">WhatsApp</a>` : ""}
       </div>
       <div class="err" id="detErr" hidden></div>
+      ${r.pendiente ? `<p class="pending-note">Pedida desde la web: las fechas quedan apartadas hasta que la confirmes o la rechaces. Antes de confirmar, escribile por WhatsApp y revisá casa, precio y seña con <b>Editar</b>.</p>` : ""}
       <div class="actions">
-        <button type="button" class="btn danger" id="delBtn">Eliminar</button>
-        <button type="button" class="btn primary" id="editBtn">Editar</button>
+        <button type="button" class="btn danger" id="delBtn">${r.pendiente ? "Rechazar" : "Eliminar"}</button>
+        <button type="button" class="btn${r.pendiente ? "" : " primary"}" id="editBtn">Editar</button>
+        ${r.pendiente ? `<button type="button" class="btn primary" id="confirmBtn">Confirmar</button>` : ""}
       </div>`);
     $("#editBtn").addEventListener("click", () => openForm(r));
+    $("#confirmBtn")?.addEventListener("click", async e => {
+      const btn = e.currentTarget;
+      btn.disabled = true; btn.textContent = "Confirmando…";
+      try { await confirmar(r.id); closeSheet(); toast("Reserva confirmada"); }
+      catch (ex) { $("#detErr").textContent = mensajeError(ex); $("#detErr").hidden = false; btn.disabled = false; btn.textContent = "Confirmar"; }
+    });
     const del = $("#delBtn");
     del.addEventListener("click", async () => {
-      if (!del.classList.contains("armed")) { del.classList.add("armed"); del.textContent = "Tocá de nuevo para eliminar"; return; }
-      del.disabled = true; del.textContent = "Eliminando…";
-      try { await eliminar(r.id); closeSheet(); toast(r.bloqueada ? "Bloqueo eliminado" : "Reserva eliminada"); }
-      catch (ex) { $("#detErr").textContent = mensajeError(ex); $("#detErr").hidden = false; del.disabled = false; del.textContent = "Eliminar"; del.classList.remove("armed"); }
+      const verbo = r.pendiente ? "Rechazar" : "Eliminar";
+      if (!del.classList.contains("armed")) { del.classList.add("armed"); del.textContent = `Tocá de nuevo para ${verbo.toLowerCase()}`; return; }
+      del.disabled = true; del.textContent = r.pendiente ? "Rechazando…" : "Eliminando…";
+      try { await eliminar(r.id); closeSheet(); toast(r.pendiente ? "Pedido rechazado: las fechas quedaron libres" : r.bloqueada ? "Bloqueo eliminado" : "Reserva eliminada"); }
+      catch (ex) { $("#detErr").textContent = mensajeError(ex); $("#detErr").hidden = false; del.disabled = false; del.textContent = verbo; del.classList.remove("armed"); }
     });
   }
 
@@ -659,6 +696,14 @@
     await cargar();
   }
 
+  // Aprueba una pre-reserva pedida desde la web: pasa a ser una reserva normal
+  async function confirmar(id) {
+    if (!sb) { reservas = reservas.map(r => r.id === id ? { ...r, pendiente: false } : r); render(); return; }
+    const { error } = await sb.from("reservas").update({ estado: "confirmada", actualizada: new Date().toISOString() }).eq("id", id);
+    if (error) throw error;
+    await cargar();
+  }
+
   async function eliminar(id) {
     if (!sb) { reservas = reservas.filter(r => r.id !== id); render(); return; }
     const { error } = await sb.from("reservas").delete().eq("id", id);
@@ -692,7 +737,10 @@
   function escucharCambios() {
     if (!sb || canal) return;
     canal = sb.channel("reservas-cambios")
-      .on("postgres_changes", { event: "*", schema: "public", table: "reservas" }, () => cargar())
+      .on("postgres_changes", { event: "*", schema: "public", table: "reservas" }, cambio => {
+        if (cambio.eventType === "INSERT" && cambio.new?.estado === "pendiente") toast("Nueva reserva desde la web: revisala en Pendientes");
+        cargar();
+      })
       .subscribe(status => {
         if (status === "SUBSCRIBED") setStatus("Sincronizado · los cambios se ven en ambos celulares");
         if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") setStatus("Guardado en línea · actualizá la página para ver cambios de la otra persona", true);
@@ -764,6 +812,7 @@
       if (cell) openForm({ casa: cell.dataset.casa, inicio: cell.dataset.dia, fin: fromDn(dn(cell.dataset.dia) + 1) });
     });
     $("#list").addEventListener("click", e => { const it = e.target.closest(".item"); if (it) openDetail(it.dataset.id); });
+    $("#pendingList").addEventListener("click", e => { const it = e.target.closest(".item"); if (it) openDetail(it.dataset.id); });
     $("#logout").addEventListener("click", async () => { await sb.auth.signOut(); location.reload(); });
     $("#togglePassword").addEventListener("click", e => {
       const button = e.currentTarget;

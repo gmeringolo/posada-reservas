@@ -64,6 +64,8 @@
     digitos = digitos.replace(/^0+/, "");
     return `+${prefijo} ${digitos}`;
   };
+  // Dígitos del número sin el código de país (vacío si solo quedó el "+598")
+  const digitosNacionales = telefono => String(separarTelefono(telefono).numero || "").replace(/\D/g, "").replace(/^0+/, "");
   const normalizarTelefonoGuardado = telefono => {
     const partes = separarTelefono(telefono);
     return telefonoInternacional(partes.codigo, partes.numero);
@@ -547,7 +549,7 @@
     if (dn(d.fin) <= dn(d.inicio)) return "La salida tiene que ser al menos un día después de la entrada.";
     if (d.bloqueada) return null; // un bloqueo no lleva huésped ni importes
     if (!d.nombre) return "Completá el nombre del huésped.";
-    if (!d.telefono) return "Completá el teléfono del huésped.";
+    if (digitosNacionales(d.telefono).length < 6) return "Completá el teléfono del huésped.";
     if (d.precioNoche !== null && (!Number.isFinite(d.precioNoche) || d.precioNoche <= 0)) return "El precio por noche debe ser mayor que cero.";
     if (d.total !== null && (!Number.isFinite(d.total) || d.total <= 0)) return "El total debe ser mayor que cero.";
     if (d.senia !== null && (!Number.isFinite(d.senia) || d.senia < 0)) return "La seña debe ser un importe válido igual o mayor a cero.";
@@ -595,7 +597,8 @@
   function openDetail(id) {
     const r = reservas.find(x => x.id === id); if (!r) return;
     const estado = estadoPago(r);
-    const telefono = normalizarTelefonoGuardado(r.telefono);
+    const conNumero = digitosNacionales(r.telefono).length > 0;
+    const telefono = conNumero ? normalizarTelefonoGuardado(r.telefono) : "";
     const tel = telefono.replace(/\D/g, "");
     const wa = tel ? "https://wa.me/" + tel : "";
     if (r.bloqueada) openSheet(`
@@ -631,7 +634,7 @@
         ${r.pendiente
           ? `<div class="drow"><span>Estado</span><span class="payment-badge pending">Pendiente de aprobación</span></div>${r.creada ? `<div class="drow"><span>Pedida desde la web</span><span class="num">${fmtPedido(r.creada)}</span></div>` : ""}`
           : `<div class="drow"><span>Estado de pago</span><span class="payment-badge ${estado.clase}">${estado.etiqueta}</span></div>`}
-        <div class="drow"><span>Teléfono</span><span class="num">${esc(telefono)}</span></div>
+        <div class="drow"><span>Teléfono</span><span class="num">${telefono ? esc(telefono) : "Sin teléfono"}</span></div>
       </div>
       <div class="links">
         ${tel ? `<a href="tel:+${esc(tel)}">Llamar</a>` : ""}

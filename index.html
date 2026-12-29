@@ -74,6 +74,17 @@
       <button class="linkbtn" id="logout" type="button">Salir</button>
     </div>
 
+    <section class="report" aria-labelledby="cleanTitle">
+      <h2 id="cleanTitle">Limpiezas</h2>
+      <p class="report-hint">Qué casas se desocupan y cuáles reciben gente cada día, para pasarle a quien limpia. Podés sacarle una captura.</p>
+      <div class="report-filters">
+        <div class="fld"><label for="cleanStart">Desde</label><input id="cleanStart" type="date" required></div>
+        <div class="fld"><label for="cleanEnd">Hasta</label><input id="cleanEnd" type="date" required></div>
+      </div>
+      <button class="btn primary report-button" id="calculateClean" type="button">Ver limpiezas</button>
+      <div class="err" id="cleanErr" hidden></div>
+    </section>
+
     <section class="report" aria-labelledby="reportTitle">
       <h2 id="reportTitle">Resumen por período</h2>
       <p class="report-hint">Ingresos estimados según las noches del período. No se pueden consultar fechas futuras.</p>

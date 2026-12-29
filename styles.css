@@ -134,6 +134,24 @@ h2{font-family:var(--f-display);font-weight:700;font-size:19px;margin:26px 0 10p
 .report h3{font-family:var(--f-display);font-size:16px;margin:20px 0 8px}
 .report-houses{display:flex;flex-direction:column;gap:6px}
 .report-house{justify-content:flex-start}
+.report + .report{margin-top:16px}
+.clean-card{padding:14px;background:var(--bg);border-radius:14px}
+.clean-head{display:flex;flex-direction:column;gap:2px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.clean-head strong{font-family:var(--f-display);font-size:18px}
+.clean-head span{color:var(--muted);font-size:13px}
+.clean-day{padding:12px 0;border-bottom:1px solid var(--line)}
+.clean-day:last-child{border-bottom:0;padding-bottom:0}
+.clean-day h4{font-family:var(--f-display);font-size:16px;margin:0 0 8px}
+.clean-day ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.clean-row{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;padding:10px 12px;background:var(--surface);border-radius:10px}
+.clean-row div{display:flex;flex-direction:column;min-width:0}
+.clean-row div span{font-size:13px;color:var(--muted);line-height:1.3}
+.clean-tag{font-style:normal;font-size:12px;font-weight:700;padding:4px 9px;border-radius:999px;white-space:nowrap}
+.clean-tag.urgente{background:var(--pay-unpaid);color:#fff}
+.clean-tag.espera{background:var(--pay-deposit);color:var(--pay-deposit-ink)}
+.clean-tag.lista{background:var(--accent);color:var(--accent-ink)}
+.clean-busy{margin:8px 0 0;font-size:13px;color:var(--muted)}
+.clean-empty{margin:12px 0 0;color:var(--muted)}
 .report-house strong{margin-left:auto;font-variant-numeric:tabular-nums}
 
 .fab{position:fixed;right:calc(16px + env(safe-area-inset-right,0px));bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:6;
@@ -226,3 +244,4 @@ form{display:flex;flex-direction:column;gap:14px}
   .summary{max-width:640px}
   .report{max-width:640px}
 }
+.clean-row .swatch{width:14px;height:14px;border-radius:4px}

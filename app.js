@@ -760,6 +760,18 @@
 
   /* ---------- eventos ---------- */
   function wire() {
+    $("#cleanStart").value = todayISO;
+    $("#cleanEnd").value = fromDn(dn(todayISO) + 6);
+    $("#calculateClean").addEventListener("click", () => {
+      const inicio = $("#cleanStart").value, fin = $("#cleanEnd").value, error = $("#cleanErr");
+      error.hidden = true;
+      const fallo = !inicio || !fin ? "Elegí las dos fechas."
+        : inicio > fin ? "La fecha inicial no puede ser posterior a la fecha final."
+        : dn(fin) - dn(inicio) > 61 ? "Elegí un período de hasta 2 meses."
+        : null;
+      if (fallo) { error.textContent = fallo; error.hidden = false; return; }
+      mostrarLimpiezas(inicio, fin, calcularLimpiezas(inicio, fin, reservas));
+    });
     $("#reportStart").value = iso(now.getFullYear(), now.getMonth(), 1);
     $("#reportEnd").value = todayISO;
     $("#reportStart").max = todayISO;
@@ -843,6 +855,62 @@
       }
       location.reload();
     });
+  }
+
+  /* ---------- limpiezas: salidas e ingresos por día ---------- */
+  const SALIDA_HORA = "12 h", INGRESO_HORA = "15 h";
+  const fmtDia = s => { const t = utc(s).toLocaleDateString("es-UY", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }); return t.charAt(0).toUpperCase() + t.slice(1); };
+  const fmtDiaCorto = s => utc(s).toLocaleDateString("es-UY", { weekday: "long", day: "numeric", timeZone: "UTC" });
+  const enDias = n => n === 1 ? "mañana" : `en ${n} días`;
+
+  // Para cada día del período: qué casa se desocupa, cuál recibe gente y cuáles siguen ocupadas.
+  // Solo reservas confirmadas (sin bloqueos ni pendientes).
+  function calcularLimpiezas(inicio, fin, lista) {
+    const confirmadas = lista.filter(r => !r.bloqueada && !r.pendiente);
+    const dias = [];
+    for (let d = dn(inicio); d <= dn(fin); d++) {
+      const dia = fromDn(d), casas = [], ocupadas = [];
+      for (const c of CASAS) {
+        const deCasa = confirmadas.filter(r => r.casa === c.id);
+        const sale = deCasa.some(r => r.fin === dia);
+        const entra = deCasa.some(r => r.inicio === dia);
+        if (sale || entra) {
+          let proximo = null;
+          if (sale && !entra) {
+            const sig = deCasa.filter(r => r.inicio > dia).sort((x, z) => x.inicio.localeCompare(z.inicio))[0];
+            if (sig) proximo = { fecha: sig.inicio, dias: dn(sig.inicio) - d };
+          }
+          casas.push({ casa: c, sale, entra, proximo });
+        } else if (deCasa.some(r => r.inicio < dia && r.fin > dia)) ocupadas.push(c);
+      }
+      if (casas.length) dias.push({ dia, casas, ocupadas });
+    }
+    return dias;
+  }
+
+  function mostrarLimpiezas(inicio, fin, dias) {
+    const rango = inicio === fin ? fmtDia(inicio) : `${fmtDia(inicio)} al ${fmtDia(fin).toLowerCase()}`;
+    const fila = ({ casa, sale, entra, proximo }) => {
+      let detalle, aviso, clase;
+      if (sale && entra) { detalle = `Se retiran a las ${SALIDA_HORA} y entra gente nueva a las ${INGRESO_HORA}`; aviso = "Limpiar hoy"; clase = "urgente"; }
+      else if (sale && proximo && proximo.dias <= 1) { detalle = `Se retiran a las ${SALIDA_HORA}. Entra gente ${enDias(proximo.dias)} (${fmtDiaCorto(proximo.fecha)})`; aviso = "Limpiar hoy"; clase = "urgente"; }
+      else if (sale && proximo) { detalle = `Se retiran a las ${SALIDA_HORA}. Entra gente ${enDias(proximo.dias)} (${fmtDiaCorto(proximo.fecha)})`; aviso = "Puede esperar"; clase = "espera"; }
+      else if (sale) { detalle = `Se retiran a las ${SALIDA_HORA}. Todavía no hay próximo ingreso`; aviso = "Puede esperar"; clase = "espera"; }
+      else { detalle = `Entra gente a las ${INGRESO_HORA}`; aviso = "Tiene que estar lista"; clase = "lista"; }
+      return `<li class="clean-row"><span class="swatch c-${casa.id}"></span><div><strong>${esc(casa.nombre)}</strong><span>${detalle}</span></div><em class="clean-tag ${clase}">${aviso}</em></li>`;
+    };
+    // Se muestra en una hoja a pantalla completa, para sacarle una captura sin botones encima
+    openSheet(`
+      <h3 id="sheetTitle">Limpiezas ${closeBtn}</h3>
+      <div class="clean-card">
+        <div class="clean-head"><strong>Posada Horizonte</strong><span>${rango}</span></div>
+        ${dias.length ? dias.map(d => `
+          <div class="clean-day">
+            <h4>${fmtDia(d.dia)}</h4>
+            <ul>${d.casas.map(fila).join("")}</ul>
+            ${d.ocupadas.length ? `<p class="clean-busy">Siguen ocupadas: ${d.ocupadas.map(c => esc(c.nombre)).join(", ")}</p>` : ""}
+          </div>`).join("") : `<p class="clean-empty">No hay salidas ni ingresos en estas fechas.</p>`}
+      </div>`);
   }
 
   function mostrarResumenPeriodo(resumen) {

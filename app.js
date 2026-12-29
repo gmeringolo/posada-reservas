@@ -324,7 +324,7 @@
           <div class="item-payment ${estadoPago(r).clase}">${estadoPago(r).etiqueta} · ${saldoPendiente(r) == null ? "saldo sin calcular" : `falta ${money(saldoPendiente(r), r.moneda)}`}</div></span>
         <span class="amt num">${importe(r.total, r.moneda)}<small>${noches(r)} ${noches(r) === 1 ? "noche" : "noches"}</small></span>
       </button>`).join("")
-      : `<div class="empty">No hay reservas actuales ni próximas en ${unMes ? "este mes" : "estos meses"}. Tocá <b>Nueva reserva</b> o un día libre del calendario para cargar una.</div>`;
+      : `<div class="empty">No hay reservas actuales ni próximas en ${unMes ? "este mes" : "estos meses"}. Tocá el botón <b>+</b> o un día libre del calendario para cargar una.</div>`;
   }
 
   // Avisos de entrada y salida: ingresa hoy / mañana, se retira hoy / mañana

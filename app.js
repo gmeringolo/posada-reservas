@@ -121,6 +121,7 @@
   const fromRow = r => ({
     id: r.id, casa: r.casa, inicio: r.inicio, fin: r.fin,
     nombre: r.nombre, apellido: r.apellido || "", telefono: r.telefono,
+    email: r.email || "",
     moneda: r.moneda,
     precioNoche: r.precio_noche == null ? null : Number(r.precio_noche),
     total: r.total == null ? null : Number(r.total),
@@ -635,6 +636,7 @@
           ? `<div class="drow"><span>Estado</span><span class="payment-badge pending">Pendiente de aprobación</span></div>${r.creada ? `<div class="drow"><span>Pedida desde la web</span><span class="num">${fmtPedido(r.creada)}</span></div>` : ""}`
           : `<div class="drow"><span>Estado de pago</span><span class="payment-badge ${estado.clase}">${estado.etiqueta}</span></div>`}
         <div class="drow"><span>Teléfono</span><span class="num">${telefono ? esc(telefono) : "Sin teléfono"}</span></div>
+        ${r.email ? `<div class="drow"><span>Email</span><a class="num" href="mailto:${esc(r.email)}">${esc(r.email)}</a></div>` : ""}
       </div>
       <div class="links">
         ${tel ? `<a href="tel:+${esc(tel)}">Llamar</a>` : ""}

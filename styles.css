@@ -152,6 +152,8 @@ h2{font-family:var(--f-display);font-weight:700;font-size:19px;margin:26px 0 10p
 .clean-tag.lista{background:var(--accent);color:var(--accent-ink)}
 .clean-busy{margin:8px 0 0;font-size:13px;color:var(--muted)}
 .clean-empty{margin:12px 0 0;color:var(--muted)}
+.btn.wa-share{width:100%;flex:none;margin-top:14px;display:flex;align-items:center;justify-content:center;gap:8px;background:#1f8f4e;color:#fff;border-color:#1f8f4e}
+.btn.wa-share:disabled{opacity:.7}
 .report-house strong{margin-left:auto;font-variant-numeric:tabular-nums}
 
 .fab{position:fixed;right:calc(16px + env(safe-area-inset-right,0px));bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:6;
